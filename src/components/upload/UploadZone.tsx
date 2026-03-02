@@ -47,7 +47,7 @@ export function UploadZone({
             </div>
             
             <h1 className="text-3xl font-bold text-slate-800 mb-3">
-              Classificador Inteligente
+              CIDOS - Classificador Inteligente de Documentos com IA
             </h1>
             <p className="text-slate-600 mb-8 text-lg">
               Arraste seu documento aqui ou clique para selecionar
