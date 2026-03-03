@@ -45,14 +45,18 @@ export async function gerarAnaliseIA(
           },
           {
             role: 'user',
-            content: `Analise este documento:
-- Tipo: ${tipoInfo.nome}
-- Nome: ${dados.nomeOriginal}
+            content: `Analise este documento e classifique seu tipo real com base no conteúdo:
+- Nome do arquivo: ${dados.nomeOriginal}
+- Tipo sugerido pelo sistema: ${tipoInfo.nome}
 
-Crie uma descrição criativa e profissional.
+Trecho do conteúdo:
+${(dados.textoExtraido || '').slice(0, 1500)}
+
+Classifique o tipo real do documento usando EXATAMENTE um dos valores abaixo (sem alterar):
+CURRICULO, BAREMA, PARECER_TECNICO, INGRESSO, CONTRATO, RELATORIO, ATA, PROPOSTA, NOTA_FISCAL, OFICIO, MEMORANDO, LAUDO, CERTIDAO, PROCURAÇÃO, RELATORIO_FINANCEIRO, DESPACHO, PLANTA, DESCONHECIDO
 
 Responda APENAS este JSON (sem \`\`\`, sem explicações):
-{"tipo": "${tipoInfo.nome}", "descricao": "sua descrição criativa de 1-2 frases", "icone": "emoji apropriado"}`
+{"tipo": "nome legível do tipo", "descricao": "descrição criativa de 1-2 frases sobre o documento", "icone": "emoji apropriado", "tipoClassificado": "VALOR_DO_ENUM"}`
           }
         ],
         temperature: 0.7,

@@ -25,11 +25,9 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
 
   return (
     <>
-      {/* Card Principal - sempre visível */}
       <div className="flex justify-center items-start py-8 w-full">
         <Card className="bg-white/90 backdrop-blur-sm shadow-2xl border-0 overflow-hidden max-w-4xl w-full">
           <div className="p-8">
-            {/* Header com status */}
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 {hasError ? (
@@ -51,7 +49,6 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
               </Button>
             </div>
 
-            {/* Tipo do documento com badge */}
             <div className="mb-6">
               <div className="flex items-center gap-3 mb-3">
                 <span className="text-4xl">{analiseIA?.icone || '📄'}</span>
@@ -66,7 +63,6 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
               </div>
             </div>
 
-            {/* Análise IA */}
             {analiseIA && (
               <div className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-xl p-6 mb-6 border border-indigo-100">
                 <div className="flex items-start gap-3">
@@ -83,7 +79,6 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
               </div>
             )}
 
-            {/* Botão para abrir/fechar chat */}
             {resultado.textoExtraido && (
               <Button
                 onClick={() => setShowChat(!showChat)}
@@ -98,7 +93,6 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
               </Button>
             )}
 
-            {/* Informações do arquivo */}
             <div className="space-y-3 bg-slate-50 rounded-lg p-4">
               <div className="flex justify-between items-center py-2 border-b border-slate-200">
                 <span className="text-sm text-slate-600">Arquivo Original</span>
@@ -123,16 +117,13 @@ export function ResultCard({ resultado, analiseIA, onReset }: ResultCardProps) {
         </Card>
       </div>
 
-      {/* Chat Panel - Painel lateral deslizante (igual aos artifacts do Claude) */}
       {showChat && (
         <>
-          {/* Overlay escuro de fundo */}
           <div 
             className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity duration-300"
             onClick={() => setShowChat(false)}
           />
           
-          {/* Painel do Chat - metade direita da tela */}
           <div className="fixed top-0 right-0 bottom-0 w-1/2 bg-white shadow-2xl z-50 animate-in slide-in-from-right duration-300">
             <DocumentChat
               messages={messages}

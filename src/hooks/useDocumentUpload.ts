@@ -52,6 +52,10 @@ export function useDocumentUpload() {
 
       const analise = await gerarAnaliseIA(data)
       setAnaliseIA(analise)
+
+      if (analise.tipoClassificado) {
+        setResultado({ ...data, tipoDocumento: analise.tipoClassificado })
+      }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Erro ao processar arquivo'
       setError(errorMessage)

@@ -10,6 +10,7 @@ export interface DocumentAnalysis {
   tipo: string
   descricao: string
   icone: string
+  tipoClassificado?: string
 }
 
 export interface TipoDocumentoInfo {

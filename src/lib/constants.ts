@@ -101,5 +101,5 @@ export const API_CONFIG = {
 
 export const FILE_CONFIG = {
   ACCEPTED_FORMATS: '.pdf,.doc,.docx,.txt',
-  MAX_FILE_SIZE: 10 * 1024 * 1024, // 10MB
+  MAX_FILE_SIZE: 10 * 1024 * 1024, 
 } as const
