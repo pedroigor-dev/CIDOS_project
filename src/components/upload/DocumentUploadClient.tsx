@@ -3,6 +3,7 @@
 import { useDocumentUpload } from '@/hooks/useDocumentUpload'
 import { UploadZone } from './UploadZone'
 import { ResultCard } from './ResultCard'
+import { ErrorModal } from './ErrorModal'
 
 export function DocumentUploadClient() {
   const {
@@ -10,6 +11,9 @@ export function DocumentUploadClient() {
     isProcessing,
     resultado,
     analiseIA,
+    error,
+    errorType,
+    dismissError,
     handleDragOver,
     handleDragLeave,
     handleDrop,
@@ -33,6 +37,14 @@ export function DocumentUploadClient() {
           resultado={resultado}
           analiseIA={analiseIA}
           onReset={reset}
+        />
+      )}
+
+      {error && (
+        <ErrorModal
+          message={error}
+          errorType={errorType}
+          onClose={dismissError}
         />
       )}
     </div>

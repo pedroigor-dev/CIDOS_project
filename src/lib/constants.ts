@@ -19,7 +19,7 @@ export const TIPOS_DOCUMENTO: TiposDocumentoMap = {
   INGRESSO: { 
     nome: 'Ingresso', 
     cor: 'bg-pink-500',
-    descricao: 'Bilhete de entrada para evento, show, cinema ou apresentação cultural.'
+    descricao: 'Edital ou documento de admissão para ingresso em instituição de ensino, curso ou processo seletivo.'
   },
   CONTRATO: { 
     nome: 'Contrato', 

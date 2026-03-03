@@ -5,31 +5,61 @@ import { API_CONFIG, TIPOS_DOCUMENTO } from '@/lib/constants'
 
 export async function processarArquivo(formData: FormData): Promise<ProcessamentoResponse> {
   try {
-    const response = await fetch(`${API_CONFIG.BACKEND_URL}/api/arquivos/upload`, {
-      method: 'POST',
-      body: formData,
-    })
+    let response: Response
+    try {
+      response = await fetch(`${API_CONFIG.BACKEND_URL}/api/arquivos/upload`, {
+        method: 'POST',
+        body: formData,
+      })
+    } catch {
+      console.error('❌ Backend inacessível em:', API_CONFIG.BACKEND_URL)
+      throw new Error('Servidor de processamento inacessível. Verifique se o backend está rodando.')
+    }
 
     if (!response.ok) {
-      throw new Error('Erro ao processar arquivo no backend')
+      let detalhe = ''
+      try {
+        const corpo = await response.text()
+        detalhe = corpo ? ` — ${corpo}` : ''
+        console.error(`❌ Backend retornou ${response.status} ${response.statusText}${detalhe}`)
+      } catch { /* ignora */ }
+
+      if (response.status === 413) throw new Error('Arquivo muito grande. O servidor recusou o envio.')
+      if (response.status === 415) throw new Error('Formato de arquivo não suportado pelo servidor.')
+      if (response.status === 503 || response.status === 502) throw new Error('Servidor temporariamente indisponível. Tente novamente em instantes.')
+      throw new Error(`Erro ao processar arquivo no servidor (${response.status})${detalhe}`)
     }
 
     const data: ProcessamentoResponse = await response.json()
     return data
   } catch (error) {
-    console.error('Erro no processamento:', error)
-    throw new Error('Falha ao processar o arquivo')
+    const msg = error instanceof Error ? error.message : 'Erro desconhecido ao processar o arquivo'
+    console.error('❌ processarArquivo:', msg)
+    throw new Error(msg)
   }
 }
 
 export async function gerarAnaliseIA(
   dados: ProcessamentoResponse
 ): Promise<DocumentAnalysis> {
-  
-  try {
-    const tipoInfo = TIPOS_DOCUMENTO[dados.tipoDocumento] || TIPOS_DOCUMENTO.DESCONHECIDO
-    
 
+  const tipoInfo = TIPOS_DOCUMENTO[dados.tipoDocumento] || TIPOS_DOCUMENTO.DESCONHECIDO
+  const textoConteudo = (dados.textoExtraido || '').trim()
+
+  console.log('tipoDocumento do backend:', dados.tipoDocumento)
+  console.log('textoExtraido (primeiros 200 chars):', textoConteudo.slice(0, 200) || '⚠️ VAZIO')
+
+  if (textoConteudo.length < 80) {
+    console.warn('textoExtraido muito curto ou vazio. Mantendo tipo do backend:', dados.tipoDocumento)
+    return {
+      tipo: tipoInfo.nome,
+      descricao: tipoInfo.descricao,
+      icone: '📄',
+      tipoClassificado: dados.tipoDocumento,
+    }
+  }
+
+  try {
     const response = await fetch('https://router.huggingface.co/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -41,39 +71,45 @@ export async function gerarAnaliseIA(
         messages: [
           {
             role: 'system',
-            content: 'Você é um assistente brasileiro especializado em análise de documentos. Responda SEMPRE em português do Brasil e APENAS em formato JSON puro, sem markdown.'
+            content: 'Você é um classificador de documentos brasileiros. Responda SOMENTE com JSON puro, sem markdown, sem explicações.'
           },
           {
             role: 'user',
-            content: `Analise este documento e classifique seu tipo real com base no conteúdo:
-- Nome do arquivo: ${dados.nomeOriginal}
-- Tipo sugerido pelo sistema: ${tipoInfo.nome}
+            content: `Classifique o tipo deste documento com base no conteúdo abaixo.
 
-Trecho do conteúdo:
-${(dados.textoExtraido || '').slice(0, 1500)}
+Nome do arquivo: ${dados.nomeOriginal}
 
-Classifique o tipo real do documento usando EXATAMENTE um dos valores abaixo (sem alterar):
+Conteúdo:
+${textoConteudo.slice(0, 1500)}
+
+Use EXATAMENTE um dos valores do enum abaixo para "tipoClassificado":
 CURRICULO, BAREMA, PARECER_TECNICO, INGRESSO, CONTRATO, RELATORIO, ATA, PROPOSTA, NOTA_FISCAL, OFICIO, MEMORANDO, LAUDO, CERTIDAO, PROCURAÇÃO, RELATORIO_FINANCEIRO, DESPACHO, PLANTA, DESCONHECIDO
 
-Responda APENAS este JSON (sem \`\`\`, sem explicações):
-{"tipo": "nome legível do tipo", "descricao": "descrição criativa de 1-2 frases sobre o documento", "icone": "emoji apropriado", "tipoClassificado": "VALOR_DO_ENUM"}`
+Dicas:
+- Edital de processo seletivo para INGRESSO de estudantes em instituição de ensino → INGRESSO
+- Edital de concurso público para contratação de servidores/funcionários → OFICIO
+- Chamada pública, comunicado oficial entre órgãos → OFICIO
+- Tabela de critérios e pontuações para avaliar candidatos → BAREMA
+- Declaração de compra/venda com CNPJ e impostos → NOTA_FISCAL
+
+Responda APENAS este JSON:
+{"tipo": "nome em português", "descricao": "1-2 frases sobre o documento", "icone": "emoji", "tipoClassificado": "VALOR_ENUM"}`
           }
         ],
-        temperature: 0.7,
+        temperature: 0.2,
         max_tokens: 200,
       }),
     })
 
-
     if (!response.ok) {
       const errorText = await response.text()
-      console.error('❌ Erro da API:', errorText)
+      console.error('❌ Erro da API HuggingFace:', errorText)
       throw new Error('Erro na API do Hugging Face')
     }
 
     const aiData = await response.json()
-
     const textoResposta = aiData.choices[0].message.content.trim()
+    console.log('🤖 Resposta bruta da IA:', textoResposta)
 
     const jsonLimpo = textoResposta
       .replace(/```json|```/g, '')
@@ -82,16 +118,17 @@ Responda APENAS este JSON (sem \`\`\`, sem explicações):
       .trim()
 
     const analise: DocumentAnalysis = JSON.parse(jsonLimpo)
-    
+    console.log('✅ Classificação da IA:', analise.tipoClassificado)
+
     return analise
   } catch (error) {
     console.error('💥 Erro na análise IA:', error)
-    
-    const tipoInfo = TIPOS_DOCUMENTO[dados.tipoDocumento] || TIPOS_DOCUMENTO.DESCONHECIDO
+
     return {
       tipo: tipoInfo.nome,
       descricao: tipoInfo.descricao,
-      icone: '📄'
+      icone: '📄',
+      tipoClassificado: dados.tipoDocumento,
     }
   }
 }
